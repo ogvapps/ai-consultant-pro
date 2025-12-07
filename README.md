@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AIConsultant Pro 🚀
 
-## Getting Started
+**AIConsultant Pro** is an AI-powered Digital Transformation Consultant tool. It acts as a virtual CTO, generating comprehensive strategic audits, roadmaps, and tech stack recommendations for companies in seconds.
 
-First, run the development server:
+Built with **Next.js 14**, **TypeScript**, **Tailwind CSS**, and **Google Gemini AI**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+![Project Screenshot](https://via.placeholder.com/1200x600?text=AIConsultant+Pro+Dashboard)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## ✨ Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **🤖 AI-Powered Analysis**: Generates Executive Summaries, Use Cases, and Roadmaps using Gemini Pro.
+- **📊 Digital Maturity Scoring**: Quantitative scoring (0-100) for People, Process, Technology, and Strategy.
+- **📈 Visual Analytics**: Interactive Radar Charts to visualize maturity gaps.
+- **🔐 Secure Authentication**: Multi-user support with NextAuth.js (Credentials Provider).
+- **📝 Rich Reporting**: Edit, Regenerate, Copy, and Export reports as PDF.
+- **🎨 Futuristic UI**: Dark-mode-first aesthetic with glassmorphism and smooth animations.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🛠️ Tech Stack
 
-## Learn More
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS, Lucide React
+- **AI**: Google Generative AI SDK (@google/generative-ai)
+- **Auth**: NextAuth.js v5 (Beta)
+- **Charts**: Recharts
+- **Validation**: Zod
 
-To learn more about Next.js, take a look at the following resources:
+## 🚀 Getting Started
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Prerequisites
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Node.js 18+
+- A Google Gemini API Key
 
-## Deploy on Vercel
+### Installation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/yourusername/ai-consultant-pro.git
+    cd ai-consultant-pro
+    ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
+
+3.  **Configure Environment**:
+    Create a `.env.local` file in the root directory:
+    ```env
+    GOOGLE_API_KEY=your_gemini_api_key_here
+    AUTH_SECRET=your_random_secret_string # Run `openssl rand -base64 32` to generate
+    ```
+
+4.  **Run Development Server**:
+    ```bash
+    npm run dev
+    ```
+
+5.  **Login**:
+    Open [http://localhost:3000](http://localhost:3000).
+    - **User**: `consultant@ai.com` / `password`
+    - **Manager**: `manager@ai.com` / `password`
+
+## ⚠️ Important Notes
+
+- **Data Persistence**: This project currently uses a local `db.json` file for simplicity.
+    - **Local Dev**: Data persists as long as the file isn't deleted.
+    - **Vercel/Serverless Deployment**: Data **WILL BE LOST** upon redeployment because the file system is ephemeral. For production, switch `src/lib/db.ts` to use a real database like Vercel Postgres, Supabase, or MongoDB.
+
+## 📄 License
+
+MIT License.

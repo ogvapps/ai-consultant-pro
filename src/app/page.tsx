@@ -1,65 +1,108 @@
-import Image from "next/image";
+import { getAudits } from "@/lib/db";
+import Link from "next/link";
+import { BarChart3, Users, Clock, Plus, Activity } from "lucide-react";
+import { AuditList } from "@/components/audit-list";
 
-export default function Home() {
+export default async function Home() {
+  const { auth } = await import("@/auth");
+  const session = await auth();
+
+  // If not logged in, middleware catches it, but for safety:
+  const audits = await getAudits(session?.user?.id);
+
+  // Calculate stats
+  const completedAudits = audits.filter(a => a.status === 'Completed');
+  const activeClients = audits.length;
+  const pending = audits.filter(a => a.status === 'Pending').length;
+
+  // Calculate Average Maturity Score
+  let totalScore = 0;
+  let scoredAuditsCount = 0;
+
+  completedAudits.forEach(audit => {
+    if (audit.data?.maturityScores?.overall) {
+      totalScore += audit.data.maturityScores.overall;
+      scoredAuditsCount++;
+    }
+  });
+
+  const avgMaturity = scoredAuditsCount > 0 ? Math.round(totalScore / scoredAuditsCount) : 0;
+
+  const stats = {
+    activeClients,
+    reportsGenerated: completedAudits.length,
+    pending,
+    avgMaturity
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="container mx-auto px-4 py-8">
+      {/* Hero Section */}
+      <section className="mb-12 text-center space-y-4">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tighter bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">
+          AI Transformation Consultant
+        </h1>
+        <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          Automate your digital strategy audits. Generate comprehensive transformation plans in seconds using Gemini AI.
+        </p>
+        <Link
+          href="/clients/new"
+          className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-full font-bold text-lg hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+        >
+          <Plus className="w-5 h-5" /> New Client Audit
+        </Link>
+      </section>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div className="bg-card border border-border p-6 rounded-xl shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-500/10 rounded-lg">
+              <Users className="w-6 h-6 text-blue-500" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Total Audits</p>
+              <h3 className="text-2xl font-bold">{stats.activeClients}</h3>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="bg-card border border-border p-6 rounded-xl shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-emerald-500/10 rounded-lg">
+              <BarChart3 className="w-6 h-6 text-emerald-500" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Reports Generated</p>
+              <h3 className="text-2xl font-bold">{stats.reportsGenerated}</h3>
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+        <div className="bg-card border border-border p-6 rounded-xl shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-purple-500/10 rounded-lg">
+              <Activity className="w-6 h-6 text-purple-500" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Avg Maturity Score</p>
+              <h3 className="text-2xl font-bold">{stats.avgMaturity}/100</h3>
+            </div>
+          </div>
+        </div>
+        <div className="bg-card border border-border p-6 rounded-xl shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-yellow-500/10 rounded-lg">
+              <Clock className="w-6 h-6 text-yellow-500" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Pending Actions</p>
+              <h3 className="text-2xl font-bold">{stats.pending}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Audits List - Now using Client Component */}
+      <AuditList initialData={audits} />
+    </main>
   );
 }
