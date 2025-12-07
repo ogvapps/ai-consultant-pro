@@ -135,6 +135,39 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
         fullMark: 100
     })) : [];
 
+    // --- FUNCIÓN QUE FALTABA AGREGADA AQUÍ ---
+    const handleExportMarkdown = () => {
+        const text = `
+# Digital Transformation Strategy
+
+## Executive Summary
+${data.executiveSummary}
+
+## Digital Maturity
+Overall Score: ${data.maturityScores?.overall ?? 'N/A'}/100
+
+## High-Impact AI Use Cases
+${data.useCases.map(u => `- **${u.title}** (${u.impact} Impact): ${u.description}`).join('\n')}
+
+## Recommended Tech Stack
+${data.recommendedTools.map(t => `- **${t.name}** (${t.category}): ${t.reason}`).join('\n')}
+
+## Implementation Roadmap
+${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`).join('\n')}`).join('\n\n')}
+        `.trim();
+
+        const blob = new Blob([text], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `audit-report-${new Date().toISOString().split('T')[0]}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+    // -----------------------------------------
+
     return (
         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
