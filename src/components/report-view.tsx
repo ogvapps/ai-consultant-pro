@@ -20,7 +20,7 @@ interface EvaluationData {
 interface ReportViewProps {
     data: EvaluationData;
     onReset?: () => void;
-    auditId?: string; // Optional: Needed for saving changes
+    auditId?: string;
 }
 
 export function ReportView({ data: initialData, onReset, auditId }: ReportViewProps) {
@@ -30,7 +30,7 @@ export function ReportView({ data: initialData, onReset, auditId }: ReportViewPr
     const [copied, setCopied] = useState(false);
     const [regeneratingSection, setRegeneratingSection] = useState<string | null>(null);
 
-    // Deep copy for rollback
+    // Copia de seguridad para cancelar cambios
     const originalData = useRef(initialData);
 
     const handleSave = async () => {
@@ -40,13 +40,13 @@ export function ReportView({ data: initialData, onReset, auditId }: ReportViewPr
             const result = await updateAuditAction(auditId, data);
             if (result.success) {
                 setIsEditing(false);
-                originalData.current = data; // Update baseline
+                originalData.current = data;
             } else {
-                alert("Failed to save changes.");
+                alert("No se pudieron guardar los cambios.");
             }
         } catch (error) {
             console.error("Save Error:", error);
-            alert("An error occurred while saving.");
+            alert("Ocurrió un error al guardar.");
         } finally {
             setIsSaving(false);
         }
@@ -64,13 +64,13 @@ export function ReportView({ data: initialData, onReset, auditId }: ReportViewPr
             const result = await regenerateSectionAction(auditId, section);
             if (result.success && result.data) {
                 setData(result.data);
-                originalData.current = result.data; // Update baseline
+                originalData.current = result.data;
             } else {
-                alert("Failed to regenerate section. Context might be missing or API error.");
+                alert("Error al regenerar la sección.");
             }
         } catch (error) {
             console.error("Regenerate Error:", error);
-            alert("An error occurred while regenerating.");
+            alert("Error al conectar con la IA.");
         } finally {
             setRegeneratingSection(null);
         }
@@ -78,21 +78,21 @@ export function ReportView({ data: initialData, onReset, auditId }: ReportViewPr
 
     const handleCopy = async () => {
         const text = `
-# Digital Transformation Strategy
+# Estrategia de Transformación Digital
 
-## Executive Summary
+## Resumen Ejecutivo
 ${data.executiveSummary}
 
-## Digital Maturity
-Overall Score: ${data.maturityScores?.overall ?? 'N/A'}/100
+## Madurez Digital
+Puntaje Global: ${data.maturityScores?.overall ?? 'N/A'}/100
 
-## High-Impact AI Use Cases
-${data.useCases.map(u => `- **${u.title}** (${u.impact} Impact): ${u.description}`).join('\n')}
+## Casos de Uso de IA de Alto Impacto
+${data.useCases.map(u => `- **${u.title}** (Impacto ${u.impact}): ${u.description}`).join('\n')}
 
-## Recommended Tech Stack
+## Tecnologías Recomendadas
 ${data.recommendedTools.map(t => `- **${t.name}** (${t.category}): ${t.reason}`).join('\n')}
 
-## Implementation Roadmap
+## Hoja de Ruta de Implementación
 ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`).join('\n')}`).join('\n\n')}
     `.trim();
 
@@ -105,7 +105,6 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
         }
     };
 
-    // Helper to update use case fields
     const updateUseCase = (idx: number, field: string, value: string) => {
         const newUseCases = [...data.useCases];
         newUseCases[idx] = { ...newUseCases[idx], [field]: value };
@@ -121,38 +120,37 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                 onClick={() => handleRegenerate(section)}
                 disabled={isLoading || regeneratingSection !== null}
                 className="ml-auto p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full transition-all disabled:opacity-50"
-                title="Regenerate this section with AI"
+                title="Regenerar esta sección con IA"
             >
                 <RefreshCcw className={`w-4 h-4 ${isLoading ? 'animate-spin text-primary' : ''}`} />
             </button>
         );
     };
 
-    // Prepare chart data
     const chartData = data.maturityScores ? Object.entries(data.maturityScores.breakdown).map(([key, value]) => ({
         subject: key,
         A: value,
         fullMark: 100
     })) : [];
 
-    // --- FUNCIÓN QUE FALTABA AGREGADA AQUÍ ---
+    // --- FUNCIÓN DE EXPORTAR (Corregida) ---
     const handleExportMarkdown = () => {
         const text = `
-# Digital Transformation Strategy
+# Estrategia de Transformación Digital
 
-## Executive Summary
+## Resumen Ejecutivo
 ${data.executiveSummary}
 
-## Digital Maturity
-Overall Score: ${data.maturityScores?.overall ?? 'N/A'}/100
+## Madurez Digital
+Puntaje Global: ${data.maturityScores?.overall ?? 'N/A'}/100
 
-## High-Impact AI Use Cases
-${data.useCases.map(u => `- **${u.title}** (${u.impact} Impact): ${u.description}`).join('\n')}
+## Casos de Uso de IA de Alto Impacto
+${data.useCases.map(u => `- **${u.title}** (Impacto ${u.impact}): ${u.description}`).join('\n')}
 
-## Recommended Tech Stack
+## Tecnologías Recomendadas
 ${data.recommendedTools.map(t => `- **${t.name}** (${t.category}): ${t.reason}`).join('\n')}
 
-## Implementation Roadmap
+## Hoja de Ruta de Implementación
 ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`).join('\n')}`).join('\n\n')}
         `.trim();
 
@@ -160,18 +158,17 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `audit-report-${new Date().toISOString().split('T')[0]}.md`;
+        a.download = `auditoria-reporte-${new Date().toISOString().split('T')[0]}.md`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
     };
-    // -----------------------------------------
 
     return (
         <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-            {/* Actions Bar */}
+            {/* Barra de Acciones */}
             <div className="flex flex-wrap justify-end gap-3 print:hidden sticky top-4 z-50">
                 {auditId && (
                     <>
@@ -182,14 +179,14 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                                     disabled={isSaving}
                                     className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-md hover:bg-emerald-600 transition-colors text-sm font-medium shadow-lg"
                                 >
-                                    {isSaving ? <span className="animate-pulse">Saving...</span> : <><Save className="w-4 h-4" /> Save Changes</>}
+                                    {isSaving ? <span className="animate-pulse">Guardando...</span> : <><Save className="w-4 h-4" /> Guardar</>}
                                 </button>
                                 <button
                                     onClick={handleCancel}
                                     disabled={isSaving}
                                     className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors text-sm font-medium shadow-lg"
                                 >
-                                    <X className="w-4 h-4" /> Cancel
+                                    <X className="w-4 h-4" /> Cancelar
                                 </button>
                             </>
                         ) : (
@@ -197,7 +194,7 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                                 onClick={() => setIsEditing(true)}
                                 className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-md hover:bg-primary/20 transition-colors text-sm font-medium border border-primary/20 backdrop-blur-md"
                             >
-                                <Edit2 className="w-4 h-4" /> Edit Report
+                                <Edit2 className="w-4 h-4" /> Editar Reporte
                             </button>
                         )}
                     </>
@@ -210,14 +207,14 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                     className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors text-sm font-medium"
                 >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? "Copiado" : "Copiar"}
                 </button>
 
                 <button
                     onClick={() => {
-                        const email = window.prompt("Enter recipient email address:");
+                        const email = window.prompt("Introduce el email del destinatario:");
                         if (email) {
-                            emailAuditAction(auditId!, email).then(() => alert(`Report sent to ${email}!`));
+                            emailAuditAction(auditId!, email).then(() => alert(`¡Reporte enviado a ${email}!`));
                         }
                     }}
                     className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors text-sm font-medium"
@@ -228,22 +225,22 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                     onClick={handleExportMarkdown}
                     className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/80 transition-colors text-sm font-medium"
                 >
-                    <FileText className="w-4 h-4" /> Export MD
+                    <FileText className="w-4 h-4" /> Exp. MD
                 </button>
                 <button
                     onClick={() => window.print()}
                     className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors text-sm font-medium"
                 >
-                    <Download className="w-4 h-4" /> Export PDF
+                    <Download className="w-4 h-4" /> Exp. PDF
                 </button>
             </div>
 
-            {/* Header / Summary */}
+            {/* Resumen Ejecutivo */}
             <section className="bg-card border border-border rounded-xl p-8 shadow-lg relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="text-3xl font-bold flex items-center gap-3">
-                        <FileText className="w-8 h-8 text-primary" /> Executive Summary
+                        <FileText className="w-8 h-8 text-primary" /> Resumen Ejecutivo
                     </h2>
                     <RegenerateButton section="executiveSummary" />
                 </div>
@@ -261,21 +258,21 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                 )}
             </section>
 
-            {/* Digital Maturity Assessment - Conditionally Rendered */}
+            {/* Madurez Digital */}
             {data.maturityScores && (
                 <section className="bg-card/50 border border-border rounded-xl p-8">
                     <h2 className="text-3xl font-bold flex items-center gap-3 mb-8">
-                        <Activity className="w-8 h-8 text-indigo-500" /> Digital Maturity Assessment
+                        <Activity className="w-8 h-8 text-indigo-500" /> Evaluación de Madurez Digital
                     </h2>
 
                     <div className="flex flex-col md:flex-row items-center gap-12">
-                        {/* Score Card */}
+                        {/* Puntaje */}
                         <div className="flex flex-col items-center justify-center p-8 bg-background rounded-full w-48 h-48 border-4 border-indigo-500/20 shadow-xl relative">
                             <div className="text-4xl font-black text-foreground">{data.maturityScores.overall}</div>
-                            <div className="text-sm font-medium text-muted-foreground uppercase tracking-widest mt-1">Overall Score</div>
+                            <div className="text-sm font-medium text-muted-foreground uppercase tracking-widest mt-1">Puntaje Global</div>
                         </div>
 
-                        {/* Chart */}
+                        {/* Gráfico */}
                         <div className="w-full h-[300px] flex-1">
                             <ResponsiveContainer width="100%" height="100%">
                                 <RadarChart cx="50%" cy="50%" outerRadius="80%" data={chartData}>
@@ -283,7 +280,7 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                                     <PolarAngleAxis dataKey="subject" tick={{ fill: 'currentColor', fontSize: 12 }} />
                                     <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                                     <Radar
-                                        name="Maturity"
+                                        name="Madurez"
                                         dataKey="A"
                                         stroke="#6366f1"
                                         strokeWidth={3}
@@ -301,11 +298,11 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                 </section>
             )}
 
-            {/* AI Use Cases */}
+            {/* Casos de Uso IA */}
             <section className="group">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="text-2xl font-bold flex items-center gap-2">
-                        <Lightbulb className="w-6 h-6 text-yellow-500" /> High-Impact AI Use Cases
+                        <Lightbulb className="w-6 h-6 text-yellow-500" /> Casos de Uso IA de Alto Impacto
                     </h3>
                     <RegenerateButton section="useCases" />
                 </div>
@@ -319,7 +316,7 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                                 </div>
                                 <span className={`text-xs font-bold px-2 py-1 rounded-full ${useCase.impact === 'High' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'
                                     }`}>
-                                    {useCase.impact} Impact
+                                    Impacto: {useCase.impact}
                                 </span>
                             </div>
 
@@ -347,11 +344,11 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                 </div>
             </section>
 
-            {/* Recommended Tools */}
+            {/* Tecnologías Recomendadas */}
             <section className="group">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="text-2xl font-bold flex items-center gap-2">
-                        <Layers className="w-6 h-6 text-blue-500" /> Recommended Tech Stack
+                        <Layers className="w-6 h-6 text-blue-500" /> Tecnologías Recomendadas (Stack)
                     </h3>
                     <RegenerateButton section="recommendedTools" />
                 </div>
@@ -365,14 +362,14 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                         </div>
                     ))}
                 </div>
-                {isEditing && <p className="text-sm text-muted-foreground italic mt-2">* Editing currently limited to main sections for simplicity</p>}
+                {isEditing && <p className="text-sm text-muted-foreground italic mt-2">* La edición está limitada a las secciones principales por simplicidad</p>}
             </section>
 
-            {/* Roadmap */}
+            {/* Hoja de Ruta (Roadmap) */}
             <section className="relative group">
                 <div className="flex items-center justify-between mb-8">
                     <h3 className="text-2xl font-bold flex items-center gap-2">
-                        <Rocket className="w-6 h-6 text-emerald-500" /> Implementation Roadmap
+                        <Rocket className="w-6 h-6 text-emerald-500" /> Hoja de Ruta de Implementación
                     </h3>
                     <RegenerateButton section="roadmap" />
                 </div>
@@ -406,7 +403,7 @@ ${data.roadmap.map(r => `### ${r.phase}: ${r.focus}\n${r.steps.map(s => `- ${s}`
                         onClick={onReset}
                         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
                     >
-                        <ArrowRight className="w-4 h-4 rotate-180" /> Start New Audit
+                        <ArrowRight className="w-4 h-4 rotate-180" /> Iniciar Nueva Auditoría
                     </button>
                 </div>
             )}

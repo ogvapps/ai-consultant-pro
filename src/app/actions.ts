@@ -5,7 +5,7 @@ import { ClientFormData } from "@/lib/schemas";
 import { saveAudit, deleteAudit, updateAudit } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
-// Simple UUID generator if uuid package not available, or I'll just use crypto
+// Simple UUID generator
 function generateId() {
   return Math.random().toString(36).substring(2, 15);
 }
@@ -22,21 +22,28 @@ export async function generateAuditAction(data: ClientFormData) {
     throw new Error("API Key not configured");
   }
 
+  // --- MODIFICADO: Prompt en Español ---
   const prompt = `
-    Act as an expert CTO and Digital Transformation Consultant.
-    Analyze the following company profile:
+    Actúa como un experto CTO y Consultor de Transformación Digital.
+    Analiza el siguiente perfil de empresa:
 
-    Name: ${data.name}
-    Industry: ${data.industry}
-    Size: ${data.size} employees
-    Budget: ${data.budget}
-    Current Tech Stack: ${data.techStack}
-    Challenges: ${data.challenges}
+    Nombre: ${data.name}
+    Industria: ${data.industry}
+    Tamaño: ${data.size} empleados
+    Presupuesto: ${data.budget}
+    Tech Stack actual: ${data.techStack}
+    Desafíos: ${data.challenges}
 
-    Generate a strategic digital transformation plan.
-    Your response MUST be in valid JSON format with the following structure:
+    Genera un plan estratégico de transformación digital.
+    
+    IMPORTANTE:
+    1. Tu respuesta DEBE ser un JSON válido.
+    2. Las CLAVES (keys) del JSON deben mantenerse en INGLÉS (ej: "executiveSummary", "useCases") para compatibilidad con el código.
+    3. Los VALORES (el contenido de texto) deben estar estrictamente en ESPAÑOL.
+
+    Estructura requerida del JSON:
     {
-      "executiveSummary": "Brief overview of the strategy",
+      "executiveSummary": "Resumen breve de la estrategia en español...",
       "maturityScores": {
         "overall": 0-100,
         "breakdown": {
@@ -48,19 +55,19 @@ export async function generateAuditAction(data: ClientFormData) {
         }
       },
       "useCases": [
-        { "title": "...", "description": "...", "impact": "High/Medium/Low" }
+        { "title": "Título en español", "description": "Descripción en español...", "impact": "High/Medium/Low" }
       ],
       "recommendedTools": [
-        { "name": "...", "category": "...", "reason": "..." }
+        { "name": "Nombre herramienta", "category": "Categoría en español", "reason": "Motivo en español..." }
       ],
       "roadmap": [
-        { "phase": "Month 1", "focus": "...", "steps": ["...", "..."] },
-        { "phase": "Month 2", "focus": "...", "steps": ["...", "..."] },
-        { "phase": "Month 3", "focus": "...", "steps": ["...", "..."] }
+        { "phase": "Mes 1", "focus": "Enfoque en español...", "steps": ["Paso 1 en español...", "Paso 2..."] },
+        { "phase": "Mes 2", "focus": "...", "steps": ["...", "..."] },
+        { "phase": "Mes 3", "focus": "...", "steps": ["...", "..."] }
       ]
     }
     
-    Do not include markdown formatting like \`\`\`json. Just the raw JSON string.
+    No incluyas formato markdown como \`\`\`json. Solo el string JSON crudo.
   `;
 
   try {
@@ -68,11 +75,9 @@ export async function generateAuditAction(data: ClientFormData) {
     const response = await result.response;
     const text = response.text();
 
-    // Clean up if markdown was included despite instructions
     const cleanText = text.replace(/```json/g, "").replace(/```/g, "").trim();
     const auditData = JSON.parse(cleanText);
 
-    // Save to DB
     const record = {
       id: generateId(),
       userId: session.user.id,
@@ -133,12 +138,8 @@ export async function updateAuditAction(id: string, data: any) {
 }
 
 export async function emailAuditAction(auditId: string, email: string) {
-  // Simulate network delay
   await new Promise(resolve => setTimeout(resolve, 1500));
-
   console.log(`[EMAIL SERVICE] Sending Audit ${auditId} to ${email}...`);
-  console.log(`[EMAIL SERVICE] Email dispatched successfully.`);
-
   return { success: true };
 }
 
@@ -153,34 +154,41 @@ export async function regenerateSectionAction(auditId: string, section: string) 
 
     const { name, industry, size, budget, techStack, challenges } = audit.context;
 
+    // --- MODIFICADO: Prompts de regeneración en Español ---
     let prompt = "";
+    const baseInstruction = "Actúa como experto CTO. Responde estrictamente en JSON válido. El contenido debe estar en ESPAÑOL.";
+
     if (section === "executiveSummary") {
       prompt = `
-            Act as an expert CTO. Refine the Executive Summary for this company:
-            Name: ${name}, Industry: ${industry}, Challenges: ${challenges}.
+            ${baseInstruction}
+            Refina el Resumen Ejecutivo para esta empresa:
+            Nombre: ${name}, Industria: ${industry}, Desafíos: ${challenges}.
             
-            Return ONLY a valid JSON object: { "executiveSummary": "New improved summary..." }
+            Return ONLY a valid JSON object: { "executiveSummary": "Nuevo resumen mejorado en español..." }
         `;
     } else if (section === "useCases") {
       prompt = `
-            Act as an expert CTO. Generate 3 FRESH, high-impact AI use cases for:
-            Name: ${name}, Industry: ${industry}, Challenges: ${challenges}.
+            ${baseInstruction}
+            Genera 3 NUEVOS casos de uso de IA de alto impacto para:
+            Nombre: ${name}, Industria: ${industry}.
             
-            Return ONLY a valid JSON object: { "useCases": [{ "title": "...", "description": "...", "impact": "High/Medium/Low" }] }
+            Return ONLY a valid JSON object: { "useCases": [{ "title": "Título Español", "description": "Descripción Español...", "impact": "High/Medium/Low" }] }
         `;
     } else if (section === "recommendedTools") {
       prompt = `
-            Act as an expert CTO. Suggest a modernized Tech Stack for:
-            Stack: ${techStack}, Budget: ${budget}.
+            ${baseInstruction}
+            Sugiere un Tech Stack modernizado para:
+            Stack actual: ${techStack}, Presupuesto: ${budget}.
             
-            Return ONLY a valid JSON object: { "recommendedTools": [{ "name": "...", "category": "...", "reason": "..." }] }
+            Return ONLY a valid JSON object: { "recommendedTools": [{ "name": "...", "category": "Categoría en Español", "reason": "Motivo en Español..." }] }
         `;
     } else if (section === "roadmap") {
       prompt = `
-            Act as an expert CTO. Create a detailed 3-month implementation roadmap for:
-            Name: ${name}, Industry: ${industry}.
+            ${baseInstruction}
+            Crea una hoja de ruta de implementación de 3 meses para:
+            Nombre: ${name}, Industria: ${industry}.
             
-            Return ONLY a valid JSON object: { "roadmap": [{ "phase": "...", "focus": "...", "steps": ["...", "..."] }] }
+            Return ONLY a valid JSON object: { "roadmap": [{ "phase": "...", "focus": "Enfoque en Español...", "steps": ["Paso en Español...", "..."] }] }
         `;
     } else {
       throw new Error("Invalid section");
@@ -193,7 +201,6 @@ export async function regenerateSectionAction(auditId: string, section: string) 
     const text = response.text().replace(/```json/g, "").replace(/```/g, "").trim();
     const newData = JSON.parse(text);
 
-    // Merge with existing data
     const updatedData = { ...audit.data, ...newData };
 
     await updateAudit(auditId, updatedData);
@@ -212,20 +219,21 @@ export async function chatAction(auditData: any, history: any[], userMessage: st
     const context = JSON.stringify(auditData, null, 2);
     const chatHistory = history.map(m => `${m.role === 'user' ? 'User' : 'Consultant'}: ${m.parts}`).join('\n');
 
+    // --- MODIFICADO: Prompt del Chat en Español ---
     const prompt = `
-      You are an expert Digital Transformation Consultant explaining a report you just generated.
+      Eres un Consultor experto en Transformación Digital explicando un reporte que acabas de generar.
       
-      REPORT CONTEXT:
+      CONTEXTO DEL REPORTE:
       ${context}
 
-      CHAT HISTORY:
+      HISTORIAL DE CHAT:
       ${chatHistory}
 
-      USER: ${userMessage}
+      USUARIO: ${userMessage}
 
-      Answer the user's question based strictly on the report context. 
-      Be helpful, professional, and concise. 
-      If the user asks something unrelated to the report, gently bring them back to the topic.
+      Responde a la pregunta del usuario basándote estrictamente en el contexto del reporte.
+      Tu respuesta debe ser en ESPAÑOL, profesional, útil y concisa.
+      Si el usuario pregunta algo no relacionado, guíalo amablemente de vuelta al tema.
     `;
 
     const result = await model.generateContent(prompt);
@@ -236,4 +244,3 @@ export async function chatAction(auditData: any, history: any[], userMessage: st
     return { success: false, error: "Failed to process chat" };
   }
 }
-
